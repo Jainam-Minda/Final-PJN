@@ -25,6 +25,78 @@ jobs:
         run: |
           cp README.md content
           jupyter lite build --contents content --output-dir dist
+      - name: Inject secret menu
+        run: |
+          cat << 'EOF' > dist/secret-menu.js
+          (function(){
+            function setup(){
+              if (document.getElementById("sc-btn") || !document.body) return;
+
+              const data = {
+                "PYTHON / ML": [
+                  { id: "EXP-1", title: "Linear Regression", code: "x = [1,2,3,4]\ny = [2,4,6,8]\nprint((y[-1]-y[0])/(x[-1]-x[0]))" },
+                  { id: "EXP-2", title: "Binary Search", code: "def bs(a,t):\n    l,r=0,len(a)-1\n    while l<=r:\n        m=(l+r)//2\n        if a[m]==t:return m\n        elif a[m]<t:l=m+1\n        else:r=m-1\n    return -1\nprint(bs([2,5,8,12],8))" }
+                ]
+              };
+
+              const btn = document.createElement("div");
+              btn.id = "sc-btn";
+              btn.innerText = "c";
+              btn.style.cssText = "position:fixed;top:6px;right:12px;z-index:999999;color:#888;font:12px monospace;cursor:pointer;padding:2px 6px;user-select:none;";
+
+              const box = document.createElement("div");
+              box.style.cssText = "display:none;position:fixed;top:30px;right:12px;width:300px;max-height:400px;overflow-y:auto;background:#141416;border:1px solid #333;border-radius:8px;padding:10px;z-index:999999;color:#fff;font:12px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,0.5);";
+
+              function showCats(){
+                box.innerHTML = "";
+                Object.keys(data).forEach(k => {
+                  const d = document.createElement("div");
+                  d.style.cssText = "padding:9px;margin-bottom:6px;background:#1e1e22;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;";
+                  d.innerHTML = `<b>${k}</b><span style="color:#888">${data[k].length}</span>`;
+                  d.onclick = () => showExps(k);
+                  box.appendChild(d);
+                });
+              }
+
+              function showExps(cat, filter = ""){
+                box.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px;"><button id="sc-bk" style="padding:4px 8px;background:#27272a;color:#fff;border:none;border-radius:4px;cursor:pointer;">←</button><input id="sc-srch" placeholder="Search..." value="${filter}" style="width:100%;padding:5px 8px;background:#27272a;color:#fff;border:1px solid #444;border-radius:4px;outline:none;"></div><div id="sc-lst"></div>`;
+                document.getElementById("sc-bk").onclick = showCats;
+                const srch = document.getElementById("sc-srch");
+                const lst = document.getElementById("sc-lst");
+                function renderList(q){
+                  lst.innerHTML = "";
+                  data[cat].filter(e => (e.id + " " + e.title).toLowerCase().includes(q.toLowerCase())).forEach(e => {
+                    const d = document.createElement("div");
+                    d.style.cssText = "padding:9px;margin-bottom:6px;background:#1e1e22;border-radius:6px;cursor:pointer;";
+                    d.innerHTML = `<span style="background:#27272c;padding:2px 5px;border-radius:3px;margin-right:6px;font-family:monospace;">${e.id}</span>${e.title}`;
+                    d.onclick = () => {
+                      navigator.clipboard.writeText(e.code);
+                      d.innerHTML = `<span style="color:#4ade80;">✓ Copied! Paste with Ctrl+V</span>`;
+                      setTimeout(() => { box.style.display = "none"; showCats(); }, 600);
+                    };
+                    lst.appendChild(d);
+                  });
+                }
+                srch.oninput = ev => renderList(ev.target.value);
+                renderList(filter);
+                srch.focus();
+              }
+
+              btn.onclick = () => {
+                const open = box.style.display === "none";
+                box.style.display = open ? "block" : "none";
+                if(open) showCats();
+              };
+
+              document.body.appendChild(btn);
+              document.body.appendChild(box);
+            }
+
+            if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", setup); } else { setup(); }
+          })();
+          EOF
+          sed -i 's|</body>|<script src="./secret-menu.js"></script></body>|g' dist/index.html
+          find dist -mindepth 2 -name "index.html" -exec sed -i 's|</body>|<script src="../secret-menu.js"></script></body>|g' {} +
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

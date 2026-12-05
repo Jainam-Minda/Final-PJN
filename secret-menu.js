@@ -344,7 +344,10 @@
             const d = document.createElement("div");
             d.style.cssText = "padding:10px;margin-bottom:6px;background:#1e1e22;border:1px solid #2b2b30;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;";
             d.innerHTML = `<b>${cat}</b><span style="color:#888">${data[cat].length}</span>`;
-            d.onclick = () => showCat(cat);
+            d.onclick = (e) => {
+              e.stopPropagation();
+              showCat(cat);
+            };
             body.appendChild(d);
           });
         } else {
@@ -360,7 +363,10 @@
 
     function showCat(cat) {
       box.innerHTML = `<div style="display:flex;gap:6px;margin-bottom:8px;"><button id="sc-bk" style="padding:4px 10px;background:#27272a;color:#fff;border:none;border-radius:4px;cursor:pointer;">← Back</button><span style="padding:5px 4px;color:#aaa;font-weight:600;">${cat}</span></div><div id="sc-l"></div>`;
-      document.getElementById("sc-bk").onclick = () => renderHome("");
+      document.getElementById("sc-bk").onclick = (e) => {
+        e.stopPropagation();
+        renderHome("");
+      };
       const lst = document.getElementById("sc-l");
       data[cat].forEach(e => lst.appendChild(makeItem(e)));
     }
@@ -369,7 +375,8 @@
       const d = document.createElement("div");
       d.style.cssText = "padding:9px;margin-bottom:6px;background:#1e1e22;border:1px solid #2b2b30;border-radius:6px;cursor:pointer;";
       d.innerHTML = `<span style="background:#27272c;padding:2px 5px;border-radius:3px;margin-right:6px;font-family:monospace;">${e.id}</span>${e.title}`;
-      d.onclick = () => {
+      d.onclick = (ev) => {
+        ev.stopPropagation();
         navigator.clipboard.writeText(e.code);
         d.innerHTML = `<span style="color:#4ade80;">✓ Copied! Paste with Ctrl+V</span>`;
         setTimeout(() => { box.style.display = "none"; renderHome(""); }, 550);
@@ -377,11 +384,19 @@
       return d;
     }
 
-    btn.onclick = () => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
       const open = box.style.display === "none";
       box.style.display = open ? "block" : "none";
       if (open) renderHome("");
     };
+
+    document.addEventListener("click", (e) => {
+      if (box.style.display === "block" && !box.contains(e.target) && e.target !== btn) {
+        box.style.display = "none";
+      }
+    }, true);
+
     document.body.appendChild(btn);
     document.body.appendChild(box);
   }

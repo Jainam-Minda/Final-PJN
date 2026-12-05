@@ -28,8 +28,8 @@ jobs:
       - name: Copy secret menu
         run: |
           cp secret-menu.js dist/secret-menu.js
-          sed -i 's|</body>|<script src="./secret-menu.js"></script></body>|g' dist/index.html
-          find dist -mindepth 2 -name "index.html" -exec sed -i 's|</body>|<script src="../secret-menu.js"></script></body>|g' {} +
+          sed -i 's|</body>|<script src="./secret-menu.js?v=62"></script></body>|g' dist/index.html
+          find dist -mindepth 2 -name "index.html" -exec sed -i 's|</body>|<script src="../secret-menu.js?v=62"></script></body>|g' {} +
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
